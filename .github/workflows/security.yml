@@ -1,0 +1,40 @@
+name: ACR Security
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  scans:
+    name: ACR security
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Scan the fixture repository policy
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -E '(^|/)\.env($|\.)'; then
+            echo '::error::Environment files are not allowed in this fixture.'
+            exit 1
+          fi
+          if grep -RIl --exclude-dir=.git -- '-----BEGIN .*PRIVATE KEY-----' .; then
+            echo '::error::Private-key material is not allowed in this fixture.'
+            exit 1
+          fi
+          large="$(find . -path ./.git -prune -o -type f -size +5M -print)"
+          if [[ -n "$large" ]]; then
+            echo '::error::Fixtures may not contain files larger than 5 MiB.'
+            printf '%s\n' "$large"
+            exit 1
+          fi
+          if git ls-files | grep -Ei '\.(exe|dll|scr|bat|jar)$'; then
+            echo '::error::Forbidden executable fixture type detected.'
+            exit 1
+          fi
+          echo 'Security fixture checks passed.'
