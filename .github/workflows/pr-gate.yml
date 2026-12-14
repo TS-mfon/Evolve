@@ -1,0 +1,41 @@
+name: ACR Workflow Gate
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  checks: read
+  contents: read
+
+jobs:
+  status:
+    name: ACR workflow gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Wait for the three baseline checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$HEAD_SHA" =~ ^[a-f0-9]{40}$ ]]
+          for attempt in {1..24}; do
+            printf 'Checking baseline results (%s/24).\n' "$attempt"
+            runs="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?per_page=100&filter=all")"
+            state="$(printf '%s' "$runs" | jq -sr '
+              [.[][] | .check_runs[] | select(.app.slug == "github-actions")] as $checks
+              | ["ACR authorization metadata", "ACR security", "ACR CI validation"]
+              | map(. as $name | ($checks | map(select(.name == $name)) | max_by(.id))
+                | if .status == "completed" then .conclusion else "pending" end)
+              | if all(. == "success") then "success" elif any(. != "success" and . != "pending") then "failure" else "pending" end
+            ')"
+            case "$state" in
+              success) echo 'All baseline checks passed.'; exit 0 ;;
+              failure) echo '::error::A baseline check failed, was skipped, or was inconclusive.'; exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo '::error::Baseline checks did not complete in time.'
+          exit 1

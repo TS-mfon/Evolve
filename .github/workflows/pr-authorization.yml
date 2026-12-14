@@ -1,0 +1,38 @@
+name: ACR Pull Request Authorization
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  metadata:
+    name: ACR authorization metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify closing issue and author assignment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          [[ "$AUTHOR_ID" =~ ^[1-9][0-9]*$ ]]
+          body="$(jq -er '.pull_request.body // ""' "$GITHUB_EVENT_PATH")"
+          issue="$(printf '%s\n' "$body" | grep -Eio '(closes|fixes|resolves)[[:space:]]+#[0-9]+' | head -n 1 | grep -Eo '[0-9]+' || true)"
+          if [[ -z "$issue" ]]; then
+            echo '::error::Add a closing keyword such as "Closes #12" to the pull request body.'
+            exit 1
+          fi
+          assigned="$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq 'any(.assignees[]; .id == '"$AUTHOR_ID"')')"
+          if [[ "$assigned" != "true" ]]; then
+            echo "::error::The pull request author is not assigned to issue #$issue."
+            exit 1
+          fi
+          echo "Authorized by assignment to issue #$issue."
