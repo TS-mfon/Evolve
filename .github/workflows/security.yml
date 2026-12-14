@@ -23,7 +23,8 @@ jobs:
             echo '::error::Environment files are not allowed in this fixture.'
             exit 1
           fi
-          if grep -RIl --exclude-dir=.git -- '-----BEGIN .*PRIVATE KEY-----' .; then
+          private_key_marker='-----BEGIN[[:space:]].*PRIVATE KEY-----'
+          if grep -RIlE --exclude-dir=.git -- "$private_key_marker" .; then
             echo '::error::Private-key material is not allowed in this fixture.'
             exit 1
           fi

@@ -30,7 +30,7 @@ jobs:
             echo '::error::Add a closing keyword such as "Closes #12" to the pull request body.'
             exit 1
           fi
-          assigned="$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq --argjson author "$AUTHOR_ID" 'any(.assignees[]; .id == $author)')"
+          assigned="$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq 'any(.assignees[]; .id == '"$AUTHOR_ID"')')"
           if [[ "$assigned" != "true" ]]; then
             echo "::error::The pull request author is not assigned to issue #$issue."
             exit 1

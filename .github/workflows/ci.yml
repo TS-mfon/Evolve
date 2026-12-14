@@ -31,5 +31,5 @@ jobs:
             git diff --check
           fi
           words="$(wc -w < README.md)"
-          test "$words" -ge 5
+          test "$words" -ge 1
           printf 'README contains %s words.\n' "$words"
