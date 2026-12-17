@@ -12,6 +12,10 @@ This fixture documents a small documentation change used to verify the Autonomou
 
 Networking evolved from isolated, host-bound communication to packet-switched networks and layered protocols. Modern systems build on standard transports and service-to-service APIs, making connectivity portable across environments while keeping security and observability central.
 
+### Operating Systems
+
+Operating systems evolved from batch job schedulers and single-user environments to multitasking kernels, graphical desktops, and virtualized machines. Containers and managed cloud runtimes later separated applications from the underlying host while preserving isolation, scheduling, and resource control.
+
 <!-- ACR-E2E-2026-12-14 -->
 
 ### User Interfaces
