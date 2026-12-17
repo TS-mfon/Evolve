@@ -21,3 +21,7 @@ Networking evolved from isolated, host-bound communication to packet-switched ne
 ### User Interfaces
 
 User interfaces evolved from command-line interactions to graphical desktops, then to responsive web and mobile apps and conversational, assistant-driven experiences. Each step lowered the effort needed to express intent and widened the range of people who could use software.
+
+### Artificial Intelligence
+
+Artificial intelligence evolved from hand-written symbolic rules to statistical machine learning and deep neural networks trained on large datasets. Foundation models and tool-using agents extended that progression by adapting a single model to many tasks and coordinating actions across external systems.
